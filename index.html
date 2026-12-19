@@ -56,9 +56,22 @@
     #game-root {
       position: absolute;
       inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      overflow: hidden;
       background:
         radial-gradient(120% 80% at 50% 0%, var(--bg-glow) 0%, var(--bg) 72%);
+    }
+
+    #game-frame {
+      position: relative;
+      flex: 0 0 auto;
+      aspect-ratio: 9 / 16;
+      max-width: 100%;
+      max-height: 100%;
+      overflow: hidden;
     }
 
     #unity-canvas {
@@ -289,7 +302,9 @@
 </head>
 <body>
   <div id="game-root">
-    <canvas id="unity-canvas" width="600" height="900" tabindex="-1"></canvas>
+    <div id="game-frame">
+      <canvas id="unity-canvas" width="600" height="900" tabindex="-1"></canvas>
+    </div>
   </div>
 
   <div id="loader">
@@ -324,6 +339,24 @@
       var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
       // Outside Telegram the SDK still loads, but platform is 'unknown' and initData is empty.
       var inTelegram = !!(tg && tg.platform && tg.platform !== 'unknown');
+      var gameRoot = document.getElementById('game-root');
+      var gameFrame = document.getElementById('game-frame');
+
+      function updateGameFrame() {
+        var rootStyle = window.getComputedStyle(gameRoot);
+        var availableWidth = gameRoot.clientWidth -
+          parseFloat(rootStyle.paddingLeft) - parseFloat(rootStyle.paddingRight);
+        var availableHeight = gameRoot.clientHeight -
+          parseFloat(rootStyle.paddingTop) - parseFloat(rootStyle.paddingBottom);
+
+        if (availableWidth <= 0 || availableHeight <= 0) {
+          return;
+        }
+
+        var frameWidth = Math.min(availableWidth, availableHeight * 9 / 16);
+        gameFrame.style.width = frameWidth + 'px';
+        gameFrame.style.height = frameWidth * 16 / 9 + 'px';
+      }
 
       function safe(fn) {
         try { fn(); } catch (e) { console.warn('[Telegram]', e); }
@@ -344,6 +377,7 @@
         root.setProperty('--safe-right', ((sa.right || 0) + (ca.right || 0)) + 'px');
         root.setProperty('--safe-bottom', ((sa.bottom || 0) + (ca.bottom || 0)) + 'px');
         root.setProperty('--safe-left', ((sa.left || 0) + (ca.left || 0)) + 'px');
+        updateGameFrame();
       }
 
       function lockToPortrait() {
@@ -398,6 +432,15 @@
       var errorDetails = document.getElementById('error-details');
       var rotateOverlay = document.getElementById('rotate-overlay');
       var canvas = document.getElementById('unity-canvas');
+
+      if (typeof ResizeObserver !== 'undefined') {
+        var gameFrameObserver = new ResizeObserver(updateGameFrame);
+        gameFrameObserver.observe(gameRoot);
+      } else {
+        window.addEventListener('resize', updateGameFrame);
+        window.addEventListener('orientationchange', updateGameFrame);
+      }
+      updateGameFrame();
 
       document.getElementById('retry-btn').addEventListener('click', function () { location.reload(); });
 
