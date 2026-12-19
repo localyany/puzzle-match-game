@@ -338,7 +338,10 @@
       var BG_COLOR = '#14102b';
       var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
       // Outside Telegram the SDK still loads, but platform is 'unknown' and initData is empty.
-      var inTelegram = !!(tg && tg.platform && tg.platform !== 'unknown');
+      var platform = tg && typeof tg.platform === 'string' ? tg.platform.toLowerCase() : '';
+      var inTelegram = !!(tg && platform && platform !== 'unknown');
+      var desktopPlatforms = ['tdesktop', 'macos', 'web', 'weba'];
+      var allowAutoExpand = inTelegram && desktopPlatforms.indexOf(platform) === -1;
       var gameRoot = document.getElementById('game-root');
       var gameFrame = document.getElementById('game-frame');
 
@@ -381,14 +384,14 @@
       }
 
       function lockToPortrait() {
-        if (!inTelegram || !atLeast('8.0')) return;
+        if (!allowAutoExpand || !atLeast('8.0')) return;
         if (window.innerHeight >= window.innerWidth && tg.isFullscreen) {
           safe(function () { if (typeof tg.lockOrientation === 'function') tg.lockOrientation(); });
         }
       }
 
       function requestFullscreen() {
-        if (!inTelegram || !atLeast('8.0')) return;
+        if (!allowAutoExpand || !atLeast('8.0')) return;
         safe(function () {
           if (typeof tg.requestFullscreen === 'function' && !tg.isFullscreen) {
             tg.requestFullscreen();
@@ -398,7 +401,9 @@
 
       if (inTelegram) {
         safe(function () { tg.ready(); });
-        safe(function () { tg.expand(); });
+        if (allowAutoExpand) {
+          safe(function () { tg.expand(); });
+        }
         safe(function () {
           if (atLeast('6.1')) {
             tg.setHeaderColor(BG_COLOR);
@@ -419,9 +424,11 @@
         ['viewportChanged', 'safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'themeChanged']
           .forEach(function (evt) { safe(function () { tg.onEvent(evt, applyInsets); }); });
         safe(function () { tg.onEvent('fullscreenChanged', lockToPortrait); });
-        // Try to go fullscreen right away; if the client requires a gesture, retry on the first tap.
-        requestFullscreen();
-        document.addEventListener('pointerdown', requestFullscreen, { capture: true, once: true });
+        if (allowAutoExpand) {
+          // Try fullscreen on mobile; if the client requires a gesture, retry on the first tap.
+          requestFullscreen();
+          document.addEventListener('pointerdown', requestFullscreen, { capture: true, once: true });
+        }
       }
 
       // ---------- UI helpers ----------
