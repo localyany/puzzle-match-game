@@ -1,0 +1,15 @@
+name = "puzzle-match-telegram-stars"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ENABLE_INVOICES = "false"
+INIT_DATA_MAX_AGE_SECONDS = "3600"
+ORDER_TTL_SECONDS = "1800"
+ALLOWED_ORIGINS = "https://localyany.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "puzzle-match-stars"
+database_id = "6d3df66c-7e54-4e99-8e60-ffae05008bb4"
+migrations_dir = "migrations"

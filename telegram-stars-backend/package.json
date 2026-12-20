@@ -1,0 +1,15 @@
+{
+  "name": "puzzle-match-telegram-stars-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "test": "node --test",
+    "db:local": "wrangler d1 migrations apply puzzle-match-stars --local",
+    "db:remote": "wrangler d1 migrations apply puzzle-match-stars --remote",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

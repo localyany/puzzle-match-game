@@ -1,0 +1,49 @@
+# Unity-generated data
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Ll]ogs/
+**/obj/
+**/[Uu]ser[Ss]ettings/
+
+# Dependencies
+**/node_modules/
+**/.wrangler/
+
+# Local environment and secret files
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+**/.dev.vars
+**/.dev.vars.*
+!**/.dev.vars.example
+!**/.dev.vars.*.example
+**/.envrc
+**/.secrets/
+**/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.p8
+*.p7b
+*.jks
+*.keystore
+*.cer
+*.crt
+
+# IDE and temporary files
+**/.vs/
+**/.idea/
+*.suo
+*.user
+*.userprefs
+*.sln.docstates
+*.tmp
+*.temp
+*.swp
+*.bak
+*.log
+~$*
+.DS_Store
+Thumbs.db

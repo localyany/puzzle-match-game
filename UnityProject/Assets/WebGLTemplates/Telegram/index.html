@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#14102b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <title>{{{ PRODUCT_NAME }}}</title>
+  <link rel="icon" href="data:,">
+  <!-- Telegram Mini Apps SDK. Must be loaded in <head> before any other scripts. -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #14102b;
+      --bg-glow: #2a1a5e;
+      --accent: #ffc94a;
+      --text: #f4f0ff;
+      --muted: rgba(244, 240, 255, 0.72);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      position: fixed;
+      inset: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+
+    /* The game area respects Telegram/device safe areas (notches, Telegram header in fullscreen, home indicator). */
+    #game-root {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      overflow: hidden;
+      background:
+        radial-gradient(120% 80% at 50% 0%, var(--bg-glow) 0%, var(--bg) 72%);
+    }
+
+    #game-frame {
+      position: relative;
+      flex: 0 0 auto;
+      aspect-ratio: 9 / 16;
+      max-width: 100%;
+      max-height: 100%;
+      overflow: hidden;
+    }
+
+    #unity-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      background: transparent;
+    }
+
+    /* ---------- Loading screen ---------- */
+    #loader {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: calc(28px + var(--safe-top)) 24px calc(28px + var(--safe-bottom));
+      text-align: center;
+      background:
+        radial-gradient(80% 50% at 50% 18%, rgba(255, 201, 74, 0.14) 0%, rgba(255, 201, 74, 0) 70%),
+        radial-gradient(120% 80% at 50% 0%, var(--bg-glow) 0%, var(--bg) 72%);
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-badge {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent);
+      padding: 6px 14px;
+      border: 1px solid rgba(255, 201, 74, 0.45);
+      border-radius: 999px;
+      background: rgba(255, 201, 74, 0.08);
+    }
+
+    .loader-title {
+      max-width: 92%;
+      margin: 0;
+      font-size: clamp(30px, 9vw, 48px);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: 0.01em;
+      background: linear-gradient(180deg, #fff6d8 0%, #ffc94a 55%, #ff9d2e 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 18px rgba(255, 170, 60, 0.35));
+    }
+
+    .progress {
+      width: min(78vw, 340px);
+      height: 12px;
+      margin-top: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff9d2e 0%, #ffd45e 50%, #ff9d2e 100%);
+      background-size: 200% 100%;
+      box-shadow: 0 0 14px rgba(255, 200, 80, 0.55);
+      transition: width 0.2s ease-out;
+      animation: shimmer 1.4s linear infinite;
+    }
+
+    @keyframes shimmer {
+      from { background-position: 200% 0; }
+      to   { background-position: 0 0; }
+    }
+
+    #progress-text {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .loader-hint {
+      max-width: 300px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    /* ---------- Rotate device overlay (portrait-only game) ---------- */
+    #rotate-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      background: rgba(20, 16, 43, 0.96);
+    }
+
+    #rotate-overlay.visible {
+      display: flex;
+    }
+
+    .rotate-icon {
+      position: relative;
+      width: 44px;
+      height: 74px;
+      border: 3px solid var(--text);
+      border-radius: 10px;
+      animation: rotate-phone 2s ease-in-out infinite;
+    }
+
+    .rotate-icon::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 5px;
+      width: 14px;
+      height: 3px;
+      margin-left: -7px;
+      border-radius: 3px;
+      background: var(--text);
+    }
+
+    @keyframes rotate-phone {
+      0%, 15%   { transform: rotate(-90deg); }
+      55%, 100% { transform: rotate(0deg); }
+    }
+
+    .rotate-title {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .rotate-text {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* ---------- Error overlay ---------- */
+    #error-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(20, 16, 43, 0.97);
+    }
+
+    #error-overlay.visible {
+      display: flex;
+    }
+
+    .error-card {
+      width: min(100%, 360px);
+      padding: 24px 20px;
+      border-radius: 18px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .error-title {
+      margin-bottom: 10px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .error-text {
+      margin-bottom: 8px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .error-details {
+      margin-bottom: 18px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--muted);
+      word-break: break-word;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    #retry-btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      padding: 12px 28px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #2a1600;
+      background: linear-gradient(180deg, #ffd45e 0%, #ffb02e 100%);
+      box-shadow: 0 6px 18px rgba(255, 160, 40, 0.35);
+    }
+
+    #retry-btn:active {
+      transform: translateY(1px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .progress-fill, .rotate-icon { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root">
+    <div id="game-frame">
+      <canvas id="unity-canvas" width="{{{ WIDTH }}}" height="{{{ HEIGHT }}}" tabindex="-1"></canvas>
+    </div>
+  </div>
+
+  <div id="loader">
+    <div class="loader-badge">три в ряд</div>
+    <h1 class="loader-title">{{{ PRODUCT_NAME }}}</h1>
+    <div class="progress"><div id="progress-fill" class="progress-fill"></div></div>
+    <div id="progress-text">Загрузка… 0%</div>
+    <div class="loader-hint">Первый запуск может занять немного больше времени — игра скачивает ресурсы.</div>
+  </div>
+
+  <div id="rotate-overlay">
+    <div class="rotate-icon" aria-hidden="true"></div>
+    <div class="rotate-title">Поверните устройство</div>
+    <div class="rotate-text">Игра работает в вертикальном режиме</div>
+  </div>
+
+  <div id="error-overlay">
+    <div class="error-card">
+      <div class="error-title">Не удалось запустить игру</div>
+      <div class="error-text">Проверьте подключение к интернету и попробуйте ещё раз.</div>
+      <div id="error-details" class="error-details"></div>
+      <button id="retry-btn" type="button">Повторить</button>
+    </div>
+  </div>
+
+  <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var BG_COLOR = '#14102b';
+      var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+      // Outside Telegram the SDK still loads, but platform is 'unknown' and initData is empty.
+      var platform = tg && typeof tg.platform === 'string' ? tg.platform.toLowerCase() : '';
+      var inTelegram = !!(tg && platform && platform !== 'unknown');
+      var desktopPlatforms = ['tdesktop', 'macos', 'web', 'weba'];
+      var allowAutoExpand = inTelegram && desktopPlatforms.indexOf(platform) === -1;
+      var gameRoot = document.getElementById('game-root');
+      var gameFrame = document.getElementById('game-frame');
+
+      function updateGameFrame() {
+        var rootStyle = window.getComputedStyle(gameRoot);
+        var availableWidth = gameRoot.clientWidth -
+          parseFloat(rootStyle.paddingLeft) - parseFloat(rootStyle.paddingRight);
+        var availableHeight = gameRoot.clientHeight -
+          parseFloat(rootStyle.paddingTop) - parseFloat(rootStyle.paddingBottom);
+
+        if (availableWidth <= 0 || availableHeight <= 0) {
+          return;
+        }
+
+        var frameWidth = Math.min(availableWidth, availableHeight * 9 / 16);
+        gameFrame.style.width = frameWidth + 'px';
+        gameFrame.style.height = frameWidth * 16 / 9 + 'px';
+      }
+
+      function safe(fn) {
+        try { fn(); } catch (e) { console.warn('[Telegram]', e); }
+      }
+
+      function atLeast(version) {
+        return !!(tg && typeof tg.isVersionAtLeast === 'function' && tg.isVersionAtLeast(version));
+      }
+
+      // ---------- Telegram integration ----------
+      // Safe area insets (notches, fullscreen header, home indicator).
+      function applyInsets() {
+        if (!inTelegram) return;
+        var sa = tg.safeAreaInset || {};
+        var ca = tg.contentSafeAreaInset || {};
+        var root = document.documentElement.style;
+        root.setProperty('--safe-top', ((sa.top || 0) + (ca.top || 0)) + 'px');
+        root.setProperty('--safe-right', ((sa.right || 0) + (ca.right || 0)) + 'px');
+        root.setProperty('--safe-bottom', ((sa.bottom || 0) + (ca.bottom || 0)) + 'px');
+        root.setProperty('--safe-left', ((sa.left || 0) + (ca.left || 0)) + 'px');
+        updateGameFrame();
+      }
+
+      function lockToPortrait() {
+        if (!allowAutoExpand || !atLeast('8.0')) return;
+        if (window.innerHeight >= window.innerWidth && tg.isFullscreen) {
+          safe(function () { if (typeof tg.lockOrientation === 'function') tg.lockOrientation(); });
+        }
+      }
+
+      function requestFullscreen() {
+        if (!allowAutoExpand || !atLeast('8.0')) return;
+        safe(function () {
+          if (typeof tg.requestFullscreen === 'function' && !tg.isFullscreen) {
+            tg.requestFullscreen();
+          }
+        });
+      }
+
+      if (inTelegram) {
+        safe(function () { tg.ready(); });
+        if (allowAutoExpand) {
+          safe(function () { tg.expand(); });
+        }
+        safe(function () {
+          if (atLeast('6.1')) {
+            tg.setHeaderColor(BG_COLOR);
+            tg.setBackgroundColor(BG_COLOR);
+          }
+        });
+        safe(function () {
+          if (atLeast('7.10') && typeof tg.setBottomBarColor === 'function') {
+            tg.setBottomBarColor(BG_COLOR);
+          }
+        });
+        safe(function () {
+          if (atLeast('7.7') && typeof tg.disableVerticalSwipes === 'function') {
+            tg.disableVerticalSwipes();
+          }
+        });
+        applyInsets();
+        ['viewportChanged', 'safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'themeChanged']
+          .forEach(function (evt) { safe(function () { tg.onEvent(evt, applyInsets); }); });
+        safe(function () { tg.onEvent('fullscreenChanged', lockToPortrait); });
+        if (allowAutoExpand) {
+          // Try fullscreen on mobile; if the client requires a gesture, retry on the first tap.
+          requestFullscreen();
+          document.addEventListener('pointerdown', requestFullscreen, { capture: true, once: true });
+        }
+      }
+
+      // ---------- UI helpers ----------
+      var loader = document.getElementById('loader');
+      var progressFill = document.getElementById('progress-fill');
+      var progressText = document.getElementById('progress-text');
+      var errorOverlay = document.getElementById('error-overlay');
+      var errorDetails = document.getElementById('error-details');
+      var rotateOverlay = document.getElementById('rotate-overlay');
+      var canvas = document.getElementById('unity-canvas');
+
+      if (typeof ResizeObserver !== 'undefined') {
+        var gameFrameObserver = new ResizeObserver(updateGameFrame);
+        gameFrameObserver.observe(gameRoot);
+      } else {
+        window.addEventListener('resize', updateGameFrame);
+        window.addEventListener('orientationchange', updateGameFrame);
+      }
+      updateGameFrame();
+
+      document.getElementById('retry-btn').addEventListener('click', function () { location.reload(); });
+
+      function showError(message) {
+        loader.classList.add('hidden');
+        errorDetails.textContent = message ? String(message) : '';
+        errorOverlay.classList.add('visible');
+      }
+
+      // ---------- Phone rotation hint ----------
+      var coarsePointer = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+        (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+      function updateOrientationOverlay() {
+        var landscape = window.innerWidth > window.innerHeight;
+        rotateOverlay.classList.toggle('visible', coarsePointer && landscape);
+        lockToPortrait();
+      }
+      window.addEventListener('resize', updateOrientationOverlay);
+      window.addEventListener('orientationchange', updateOrientationOverlay);
+      updateOrientationOverlay();
+
+      // ---------- Browser gesture guards ----------
+      document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (evt) {
+        document.addEventListener(evt, function (e) { e.preventDefault(); });
+      });
+      document.addEventListener('touchmove', function (e) {
+        if (e.touches && e.touches.length > 1) e.preventDefault();
+      }, { passive: false });
+
+      // ---------- Unity loader ----------
+      var buildUrl = 'Build';
+      var config = {
+        dataUrl: buildUrl + '/{{{ DATA_FILENAME }}}',
+        frameworkUrl: buildUrl + '/{{{ FRAMEWORK_FILENAME }}}',
+#if USE_THREADS
+        workerUrl: buildUrl + '/{{{ WORKER_FILENAME }}}',
+#endif
+#if USE_WASM
+        codeUrl: buildUrl + '/{{{ CODE_FILENAME }}}',
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: buildUrl + '/{{{ SYMBOLS_FILENAME }}}',
+#endif
+        streamingAssetsUrl: 'StreamingAssets',
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        // Keep PlayerPrefs/files persisted in IndexedDB automatically (new Unity 6 behavior,
+        // also removes the JS_FileSystem_Sync deprecation warning on startup).
+        autoSyncPersistentDataPath: true,
+        // Mobile GPUs in Telegram's in-app browser are weak: render at CSS pixel density,
+        // desktops get up to 2x for crisp sprites.
+        devicePixelRatio: coarsePointer ? 1 : Math.min(window.devicePixelRatio || 1, 2),
+        showBanner: function (msg, type) { console.warn('[Unity ' + type + '] ' + msg); }
+      };
+
+      function setProgress(value) {
+        var pct = Math.max(0, Math.min(100, Math.round(value * 100)));
+        progressFill.style.width = pct + '%';
+        progressText.textContent = 'Загрузка… ' + pct + '%';
+      }
+
+      if (!window.createUnityInstance) {
+        showError('Не загружен загрузчик Unity (Build/' + '{{{ LOADER_FILENAME }}}).');
+        return;
+      }
+
+      createUnityInstance(canvas, config, function (progress) {
+        setProgress(progress);
+      }).then(function (unityInstance) {
+        window.unityInstance = unityInstance;
+        setProgress(1);
+        // Give Unity a moment to render its first frames before revealing it.
+        setTimeout(function () { loader.classList.add('hidden'); }, 250);
+      }).catch(function (message) {
+        var text = (message && message.message) ? message.message : String(message);
+        console.error('[Unity] Failed to load:', text);
+        showError(text);
+      });
+    })();
+  </script>
+</body>
+</html>

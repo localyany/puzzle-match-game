@@ -1,0 +1,22 @@
+<linker>
+  <assembly fullname="Assembly-CSharp" preserve="all">
+    <type fullname="GameVanilla.Game.Common.GameConfiguration" preserve="all"/>
+    <type fullname="GameVanilla.Game.Common.Level" preserve="all"/>
+    <type fullname="GameVanilla.Game.Common.LevelTile" preserve="all"/>
+    <type fullname="GameVanilla.Game.Common.BlockTile" preserve="all"/>
+    <type fullname="GameVanilla.Game.Common.BoosterTile" preserve="all"/>
+
+    <type fullname="GameVanilla.Game.Common.Goal" preserve="all"/>
+    <type fullname="GameVanilla.Game.Common.ReachScoreGoal" preserve="all"/>
+    <type fullname="GameVanilla.Game.Common.CollectBlockGoal" preserve="all"/>
+    <type fullname="GameVanilla.Game.Common.CollectBlockerGoal" preserve="all"/>
+
+    <type fullname="GameVanilla.Game.Common.TileScoreOverride" preserve="all"/>
+    <type fullname="GameVanilla.Game.Common.BlockScore" preserve="all"/>
+    <type fullname="GameVanilla.Game.Common.BlockerScore" preserve="all"/>
+    <type fullname="GameVanilla.Game.Common.BoosterScore" preserve="all"/>
+
+    <type fullname="GameVanilla.Game.Common.ResolutionOverride" preserve="all"/>
+    <type fullname="GameVanilla.Game.Common.IapItem" preserve="all"/>
+  </assembly>
+</linker>
